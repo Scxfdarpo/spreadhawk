@@ -1,0 +1,5 @@
+agent-key.json
+__pycache__/
+contracts/out/
+contracts/cache/
+*.pyc

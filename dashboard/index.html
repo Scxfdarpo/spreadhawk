@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpreadHawk — Live Dashboard (HSK Chain Testnet)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background:#0b0e13; color:#dbe4f0; margin:0; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:#8fa3bf; font-size:13px; margin-bottom:20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+  .card { background:#121722; border:1px solid #22304a; border-radius:10px; padding:16px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:#8fa3bf; margin:0 0 10px; }
+  .big { font-size:22px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td, th { padding:4px 0; text-align:left; }
+  .pos { color:#4ade80; } .neg { color:#f87171; }
+  a { color:#6cb2f5; }
+  .err { color:#f87171; font-size:13px; }
+</style>
+</head>
+<body>
+<h1>SpreadHawk — live dashboard</h1>
+<div class="sub">Autonomous two-leg arbitrage agent on HSK Chain testnet (chain 133). This page reads the
+SpreadVault and both venues directly from the chain — no server, no cached numbers. Refreshes every 15 s.</div>
+<div id="err" class="err"></div>
+<div class="grid">
+  <div class="card"><h2>Vault</h2><div id="vault">loading…</div></div>
+  <div class="card"><h2>Markets — HSKSwap vs MiniPool (USDT)</h2><div id="markets">loading…</div></div>
+  <div class="card"><h2>Risk limits (on-chain)</h2><div id="risk">loading…</div></div>
+</div>
+<div class="sub" style="margin-top:16px">Evidence: the hash-chained decision journal, staging log and
+reconciliation live in the GitHub repo under <code>evidence/</code>. Every vault trade carries its journal
+record's hash, so each decision can be matched to its execution on the
+<a href="https://testnet-explorer.hskchain.net" target="_blank" rel="noopener">testnet explorer</a>.</div>
+<script>
+// Addresses are filled in from deployments/133.json after deployment and
+// committed with the repo; placeholders keep the page inert until then.
+const DEPLOY = /*__DEPLOY__*/ null;
+const RPC = "https://testnet.hsk.xyz";
+const USDT = "0xD57a8171b83E154145f47DcE512786173a9A36ca";
+const TOKENS = { WHSK: {a:"0x198c3EC5530463290e2F16988Bf6B8006F4C6995", d:18},
+                 WBTC: {a:"0x2C7A171A58AE1690Cf1e01e296aB0CF9Dfc04aA2", d:8} };
+const V3_POOLS = { WHSK:"0x840fa6e439F52cEa60dABec8BBB820DE80dDb542",
+                   WBTC:"0x9d6A06ae873aD5d34ef13Ac8afE3BA80d1A5eF07" };
+let id = 0;
+async function rpc(method, params) {
+  const r = await fetch(RPC, {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({jsonrpc:"2.0", id:++id, method, params})});
+  const j = await r.json(); if (j.error) throw new Error(j.error.message || "rpc error"); return j.result;
+}
+// Function selectors, taken from the compiled contract artifacts.
+const SEL = { balanceOf:"0x70a08231", slot0:"0x3850c7bd", token0:"0x0dfe1681",
+  reserve0:"0x443cb4bc", reserve1:"0x5a76f25e", trades:"0x445c9e0d",
+  maxTrade:"0xff666ceb", maxDaily:"0x29fc0a0d", spent:"0x1b192691", paused:"0x5c975abb" };
+function encAddr(a){ return a.toLowerCase().replace("0x","").padStart(64,"0"); }
+async function call(to, data){ return rpc("eth_call", [{to, data}, "latest"]); }
+function u256(hex, off=0){ return BigInt("0x"+hex.slice(2+off*64, 2+(off+1)*64)); }
+async function balance(token, who){ const h = await call(token, SEL.balanceOf + encAddr(who)); return u256(h); }
+function fmt(raw, dec){ const v = Number(raw) / 10**dec; return v.toLocaleString(undefined,{maximumFractionDigits:6}); }
+
+async function refresh(){
+  const err = document.getElementById("err"); err.textContent = "";
+  if (!DEPLOY) { err.textContent = "Deployments not published yet — the agent is being deployed; check back shortly."; return; }
+  try {
+    const vault = DEPLOY.vault;
+    const [usdt, whsk, wbtc] = await Promise.all([balance(USDT, vault), balance(TOKENS.WHSK.a, vault), balance(TOKENS.WBTC.a, vault)]);
+    document.getElementById("vault").innerHTML =
+      `<table><tr><td>USDT</td><td class="big">${fmt(usdt,6)}</td></tr>` +
+      `<tr><td>WHSK</td><td>${fmt(whsk,18)}</td></tr><tr><td>WBTC</td><td>${fmt(wbtc,8)}</td></tr>` +
+      `<tr><td>Address</td><td><a href="https://testnet-explorer.hskchain.net/address/${vault}" target="_blank" rel="noopener">${vault.slice(0,10)}…</a></td></tr></table>`;
+    let rows = "";
+    for (const sym of ["WHSK","WBTC"]) {
+      const s0 = await call(V3_POOLS[sym], SEL.slot0);
+      const sqrt = u256(s0); const t0 = "0x"+s0.slice(26,66);
+      let price = Number(sqrt)**2 / 2**192 * 10**(TOKENS[sym].d - 6);
+      if (t0.toLowerCase() !== TOKENS[sym].a.toLowerCase()) price = 1/ (Number(sqrt)**2 / 2**192 * 10**(6 - TOKENS[sym].d));
+      const mini = DEPLOY.miniPools[sym];
+      const [r0h, r1h, mt0h] = await Promise.all([call(mini, SEL.reserve0), call(mini, SEL.reserve1), call(mini, SEL.token0)]);
+      const r0 = u256(r0h), r1 = u256(r1h); const mt0 = "0x"+mt0h.slice(26,66);
+      const rAsset = mt0.toLowerCase() === TOKENS[sym].a.toLowerCase() ? r0 : r1;
+      const rQuote = mt0.toLowerCase() === TOKENS[sym].a.toLowerCase() ? r1 : r0;
+      const pMini = (Number(rQuote)/1e6) / (Number(rAsset)/10**TOKENS[sym].d);
+      const spread = (Math.max(price,pMini)-Math.min(price,pMini))/Math.min(price,pMini)*10000;
+      rows += `<tr><td>${sym}</td><td>${price.toFixed(6)}</td><td>${pMini.toFixed(6)}</td><td>${spread.toFixed(1)} bps</td></tr>`;
+    }
+    document.getElementById("markets").innerHTML =
+      `<table><tr><th>Pair</th><th>HSKSwap</th><th>MiniPool</th><th>Spread</th></tr>${rows}</table>`;
+    const [pausedH, tradesH, maxTradeH, maxDailyH, spentH] = await Promise.all([
+      call(vault, SEL.paused), call(vault, SEL.trades), call(vault, SEL.maxTrade),
+      call(vault, SEL.maxDaily), call(vault, SEL.spent)]);
+    document.getElementById("risk").innerHTML =
+      `<table><tr><td>Vault paused</td><td>${u256(pausedH) === 1n ? "YES" : "no"}</td></tr>` +
+      `<tr><td>Trades executed (on-chain counter)</td><td>${u256(tradesH)}</td></tr>` +
+      `<tr><td>Per-trade cap</td><td>${fmt(u256(maxTradeH),6)} USDT (enforced in SpreadVault)</td></tr>` +
+      `<tr><td>Daily cap</td><td>${fmt(u256(maxDailyH),6)} USDT — spent today ${fmt(u256(spentH),6)}</td></tr>` +
+      `<tr><td>Agent rights</td><td>trade only — cannot withdraw or change limits</td></tr></table>`;
+  } catch(e) { err.textContent = "RPC read failed (testnet RPC is occasionally slow): " + e.message; }
+}
+refresh(); setInterval(refresh, 15000);
+</script>
+</body>
+</html>
