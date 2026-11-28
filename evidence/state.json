@@ -1,11 +1,11 @@
 {
-  "ts": 1795856686,
+  "ts": 1795857405,
   "control": {
-    "size_quote": 40.0,
+    "size_quote": 25.0,
     "cycle_sec": 15,
     "min_edge_bps": 90.0,
-    "stop_loss_bps": 30.0,
-    "daily_loss_limit_quote": 0.15,
+    "stop_loss_bps": 200.0,
+    "daily_loss_limit_quote": 25.0,
     "cooldown_sec": 1.0,
     "risk_profile": "balanced",
     "paused": false,
@@ -14,30 +14,30 @@
   },
   "markets": {
     "WHSK": {
-      "price_v3": 0.08709282754774593,
-      "price_mini": 0.0684983953380657,
-      "mini_reserve_asset": 5249060948442258939627,
-      "mini_reserve_quote": 359552252
+      "price_v3": 0.08708846712101097,
+      "price_mini": 0.1822096092330939,
+      "mini_reserve_asset": 3225216180822943330493,
+      "mini_reserve_quote": 587665380
     },
     "WBTC": {
       "price_v3": 77993.20510066689,
-      "price_mini": 91946.85802152741,
-      "mini_reserve_asset": 477995,
-      "mini_reserve_quote": 439501384
+      "price_mini": 76076.11002263606,
+      "mini_reserve_asset": 525710,
+      "mini_reserve_quote": 399939718
     }
   },
   "engine": {
-    "realised_pnl_quote": 5.277796000000002,
-    "spent_today_quote": 125.496836,
+    "realised_pnl_quote": 79.375049,
+    "spent_today_quote": 339.37504900000005,
     "breaker_tripped": false,
     "killed": false,
     "positions": {}
   },
   "vault": {
-    "USDT": 194.694353,
-    "WHSK": 9.4399e-14,
+    "USDT": 273.829783,
+    "WHSK": 1.31445e-13,
     "WBTC": 2e-08
   },
-  "journal_head": "b76b5d4a3aad522d1d3a077f304607aef03fa3ab7efaa9a50be0797d99e1077b",
-  "journal_seq": 271
+  "journal_head": "3bd408f58169fad71a09f6a25f20f845b0e53f58329823dc2833d681e5dade08",
+  "journal_seq": 292
 }

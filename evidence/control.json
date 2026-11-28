@@ -1,5 +1,5 @@
 {
-  "size_quote": 40.0,
+  "size_quote": 25.0,
   "cycle_sec": 15,
   "min_edge_bps": 90.0,
   "stop_loss_bps": 200.0,

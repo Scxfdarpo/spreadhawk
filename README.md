@@ -18,17 +18,17 @@ the hash of the journal record that authorised it.
 ## Live evidence (testnet, chain 133)
 
 <!-- EVIDENCE: live run completed 2026-11-28 -->
-- Round trips executed: **53** (30 in the Phase A evidence batch, 23 more
-  while the Phase B risk demonstrations ran), **116 executed trade legs**,
-  58 leg-1 fills. Median leg-1 → leg-2 completion: 13 s (journal
+- Round trips executed: **57** (30 in the Phase A evidence batch, 23 more
+  while the Phase B risk demonstrations ran, 4 in the demo-video chat session), **124 executed trade legs**,
+  62 leg-1 fills. Median leg-1 → leg-2 completion: 13 s (journal
   timestamps, RPC-paced testnet client).
-- Realised P&L: **+594.454734 USDT** (round trips +520.94, inventory exits
+- Realised P&L: **+673.829783 USDT** (round trips +600.32, inventory exits
   +73.51). Reconciliation is exact: the vault was funded 400 USDT, the
   owner withdrew 800 USDT of accumulated balance mid-run as staging float,
-  and the final vault balance is 194.454734 USDT — the journal sum matches
-  the chain to 6 decimals. Journal hash chain verified; all 116 leg
+  and the final vault balance is 273.829783 USDT — the journal sum matches
+  the chain to 6 decimals. Journal hash chain verified; all 124 leg
   transactions checked on-chain; the vault's `tradesExecuted()` counter
-  reads exactly 116 (`evidence/reconciliation.json`).
+  reads exactly 124 (`evidence/reconciliation.json`).
 - Risk demonstrations, all with real transactions: per-trade cap refusal
   (vault reverts `TradeCap`, e.g. tx
   `0x1040ffbebb43910258212b967a33c6f8fb92600dcf6981f5d5aeedd3200b0ae9`),

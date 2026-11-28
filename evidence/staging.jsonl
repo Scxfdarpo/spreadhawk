@@ -28,3 +28,4 @@
 {"ts": 1795856818, "market": "WHSK", "direction": "rich_mini", "size_quote": 160.0, "token_in": "USDT", "tx": "0xa61d6bf8f2d78764e25224f7096300cbb48e7efcdbf31b66fef51a8e7580ff74", "purpose": "batch B3-fix3 re-rich Mini before fault injection"}
 {"ts": 1795856868, "market": "WHSK", "direction": "crash_mini", "size_quote": 300.0, "token_in": "WHSK", "tx": "0x62a182aa2714224449a29fda3cdf1209599823ca25743e8905e879ab13be9f6d", "purpose": "batch B3-fix3 crash Mini price"}
 {"ts": 1795856919, "market": "WHSK", "direction": "rich_mini", "size_quote": 160.0, "token_in": "USDT", "tx": "0x83b2aa86ab19378f567b89a173b4fc2665e81e36619d063084fd832ba5608304", "purpose": "batch B3-fix3 breaker check"}
+{"ts": 1795857322, "market": "WHSK", "direction": "rich_mini", "size_quote": 160.0, "token_in": "USDT", "tx": "0x4691c2844569c1b2c587457ad84f37fd752ab4a61db0628d1c5d13e7f1b17f84", "purpose": "demo video: fresh gap for chat-governed trade"}

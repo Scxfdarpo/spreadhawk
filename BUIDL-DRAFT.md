@@ -43,12 +43,12 @@ Chain (testnet chain 133):
   from live state and changes trade size, frequency, edge threshold,
   stop-loss and risk profile — applied by the running agent from its next
   cycle (shown in the demo).
-- **Evidence.** 53 executed round trips / 116 executed trade legs on
-  testnet (target was ≥30 round trips), realised P&L **+594.454734 USDT**
+- **Evidence.** 57 executed round trips / 124 executed trade legs on
+  testnet (target was ≥30 round trips), realised P&L **+673.829783 USDT**
   reconciled exactly against on-chain vault balances (funded 400, owner
   withdrew 800 of accumulated balance mid-run as staging float, final
-  balance 194.454734); journal hash chain verified, every leg transaction
-  checked on-chain, vault trade counter = 116 = journal legs. A live
+  balance 273.829783); journal hash chain verified, every leg transaction
+  checked on-chain, vault trade counter = 124 = journal legs. A live
   dashboard reads the vault and both venues directly from the chain.
 
 **Links:**
