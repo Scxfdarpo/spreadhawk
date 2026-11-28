@@ -8,12 +8,15 @@ interface IVaultERC20 {
 }
 
 interface ISwapRouter02 {
+    // The deployed HSKSwap router is Uniswap SwapRouter02: its
+    // ExactInputSingleParams has NO deadline field (that was the V1
+    // SwapRouter). Encoding the 8-field V1 struct makes every call
+    // revert — verified live on testnet 2026-11-28.
     struct ExactInputSingleParams {
         address tokenIn;
         address tokenOut;
         uint24 fee;
         address recipient;
-        uint256 deadline;
         uint256 amountIn;
         uint256 amountOutMinimum;
         uint160 sqrtPriceLimitX96;
@@ -206,7 +209,6 @@ contract SpreadVault {
                 tokenOut: tokenOut,
                 fee: fee,
                 recipient: address(this),
-                deadline: block.timestamp + 300,
                 amountIn: amountIn,
                 amountOutMinimum: minOut,
                 sqrtPriceLimitX96: 0

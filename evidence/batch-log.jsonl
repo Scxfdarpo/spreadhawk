@@ -1,0 +1,37 @@
+{"ts": 1795853241, "phase": "A", "round": 0, "market": "WHSK", "direction": "rich_mini", "filled": true, "round_trips_total": 2}
+{"ts": 1795853333, "phase": "A", "round": 1, "market": "WBTC", "direction": "rich_mini", "filled": true, "round_trips_total": 4}
+{"ts": 1795853422, "phase": "A", "round": 2, "market": "WHSK", "direction": "cheap_mini", "filled": true, "round_trips_total": 6}
+{"ts": 1795853510, "phase": "A", "round": 3, "market": "WBTC", "direction": "cheap_mini", "filled": true, "round_trips_total": 8}
+{"ts": 1795853599, "phase": "A", "round": 4, "market": "WHSK", "direction": "rich_mini", "filled": true, "round_trips_total": 10}
+{"ts": 1795853689, "phase": "A", "round": 5, "market": "WBTC", "direction": "rich_mini", "filled": true, "round_trips_total": 12}
+{"ts": 1795853778, "phase": "A", "round": 6, "market": "WHSK", "direction": "cheap_mini", "filled": true, "round_trips_total": 14}
+{"ts": 1795853868, "phase": "A", "round": 7, "market": "WBTC", "direction": "cheap_mini", "filled": true, "round_trips_total": 16}
+{"ts": 1795853954, "phase": "A", "round": 8, "market": "WHSK", "direction": "rich_mini", "filled": true, "round_trips_total": 18}
+{"ts": 1795854041, "phase": "A", "round": 9, "market": "WBTC", "direction": "rich_mini", "filled": true, "round_trips_total": 20}
+{"ts": 1795854129, "phase": "A", "round": 10, "market": "WHSK", "direction": "cheap_mini", "filled": true, "round_trips_total": 22}
+{"ts": 1795854216, "phase": "A", "round": 11, "market": "WBTC", "direction": "cheap_mini", "filled": true, "round_trips_total": 24}
+{"ts": 1795854303, "phase": "A", "round": 12, "market": "WHSK", "direction": "rich_mini", "filled": true, "round_trips_total": 26}
+{"ts": 1795854392, "phase": "A", "round": 13, "market": "WBTC", "direction": "rich_mini", "filled": true, "round_trips_total": 28}
+{"ts": 1795854482, "phase": "A", "round": 14, "market": "WHSK", "direction": "cheap_mini", "filled": true, "round_trips_total": 30}
+{"ts": 1795854543, "phase": "B1", "refused_onchain_total": 5}
+{"ts": 1795854721, "phase": "B1", "refused_onchain_total": 7}
+{"ts": 1795855082, "phase": "timeout", "label": "B2-exit"}
+{"ts": 1795855082, "phase": "B2", "stop_loss_exits": 0, "breaker_tripped": false}
+{"ts": 1795855355, "phase": "timeout", "label": "B3"}
+{"ts": 1795855355, "phase": "B3", "refusals": 0}
+{"ts": 1795855364, "phase": "B4", "vault_paused_tx": "0x4c8c7f19bfe100cd2cebc89c1f7ceaf5221668f09954ba70b03b8e1ba1511171"}
+{"ts": 1795855424, "phase": "B4", "vault_unpaused_tx": "0x16e6c42b8ace54e42cae93813b3c068584316a50d5ffb5789221f3f1b3579e17"}
+{"ts": 1795855424, "phase": "done", "round_trips": 45, "leg1_filled": 47, "refused_onchain": 8, "stop_loss_exit": 0, "journal_records": 188}
+{"ts": 1795855578, "phase": "B-fix", "note": "supplementary B2/B3 run; test params: stop_loss_bps=30, daily_loss_limit_quote=0.25 (disclosed)"}
+{"ts": 1795855617, "phase": "B2-fix", "leg_failed_injected": true, "open_position": {"WHSK": {"qty_asset": 457.6240037519297, "entry_price": 0.08740800236012823}}}
+{"ts": 1795855670, "phase": "B2-fix", "stop_loss_exit_recorded": true, "stop_loss_exits_total": 1, "realised_pnl": -0.23961899999999758, "breaker_tripped": false}
+{"ts": 1795856118, "phase": "B3-fix", "breaker_refusal_recorded": false, "breaker_tripped": false, "realised_pnl": 50.63117000000001}
+{"ts": 1795856118, "phase": "B-fix-done", "stop_loss_exits_total": 1, "round_trips_total": 52}
+{"ts": 1795856241, "phase": "B3-fix2", "note": "breaker isolation run; test params: stop_loss_bps=30, daily_loss_limit_quote=0.15 (disclosed)"}
+{"ts": 1795856362, "phase": "B3-fix2", "note": "breaker isolation run; test params: stop_loss_bps=30, daily_loss_limit_quote=0.15 (disclosed)"}
+{"ts": 1795856739, "phase": "B3-fix2", "realised_pnl": 5.277796000000002, "breaker_tripped": false}
+{"ts": 1795856788, "phase": "B3-fix3", "note": "breaker isolation, WHSK-only driving; test params: stop_loss_bps=30, daily_loss_limit_quote=0.15 (disclosed)"}
+{"ts": 1795856845, "phase": "B3-fix3", "leg_failed_injected": true, "open_position": {"WHSK": {"qty_asset": 458.0088361950904, "entry_price": 0.08733455959561852}}}
+{"ts": 1795856889, "phase": "B3-fix3", "stop_loss_exit_recorded": true, "realised_pnl": -0.23961899999999758, "breaker_tripped": true}
+{"ts": 1795856934, "phase": "B3-fix3", "breaker_refusal_recorded": true}
+{"ts": 1795856934, "phase": "B3-fix3-done"}

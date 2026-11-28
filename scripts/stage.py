@@ -38,8 +38,11 @@ def _log(rec: dict) -> None:
 
 
 def _mini_swap(rpc, owner, pool: str, token_in: str, amount_in: int) -> str:
-    tx = rpc.send(owner, pool, "swap(address,uint256,uint256)",
-                  ["address", "uint256", "uint256"], [token_in, amount_in, 0])
+    # MiniPool.swap is (address tokenIn, uint256 amountIn, uint256 minOut,
+    # address to) — an earlier 3-arg call here reverted on the selector.
+    tx = rpc.send(owner, pool, "swap(address,uint256,uint256,address)",
+                  ["address", "uint256", "uint256", "address"],
+                  [token_in, amount_in, 0, owner.address])
     rpc.wait_receipt(tx)
     return tx
 
@@ -78,10 +81,10 @@ def stage(rpc, owner, dep: dict, symbol: str, direction: str, size_quote: float,
         amount_in = int(qty * 10**t["decimals"])
         _ensure_allowance(rpc, owner, t["address"], config.V3_ROUTER, amount_in)
         tx = rpc.send(owner, config.V3_ROUTER,
-                      "exactInputSingle((address,address,uint24,address,uint256,uint256,uint256,uint160))",
-                      ["(address,address,uint24,address,uint256,uint256,uint256,uint160)"],
+                      "exactInputSingle((address,address,uint24,address,uint256,uint256,uint160))",
+                      ["(address,address,uint24,address,uint256,uint256,uint160)"],
                       [(t["address"], USDT, config.V3_FEE, owner.address,
-                        int(time.time()) + 600, amount_in, 0, 0)])
+                        amount_in, 0, 0)])
         rpc.wait_receipt(tx)
         token_in = symbol
     else:

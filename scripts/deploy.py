@@ -33,9 +33,10 @@ ARTIFACTS = os.path.join(config.BASE, "contracts", "out")
 VAULT_MAX_TRADE = 100 * 10**6
 VAULT_MAX_DAILY = 5000 * 10**6
 VAULT_COOLDOWN = 5
-SEED_QUOTE = 20_000.0        # USDT per MiniPool
-VAULT_FUND_QUOTE = 1_000.0   # USDT
-AGENT_GAS_FUND = 2 * 10**17  # 0.2 tHSK
+SEED_QUOTE = 400.0           # USDT per MiniPool (scaled down: the token
+                             # faucets cap claims per address — see below)
+VAULT_FUND_QUOTE = 400.0     # USDT
+AGENT_GAS_FUND = 3 * 10**16  # 0.03 tHSK (owner holds only 0.1 tHSK total)
 
 USDT = config.TOKENS["USDT"]["address"]
 
@@ -81,18 +82,26 @@ def erc20_approve(rpc: Rpc, acct, token: str, spender: str, amount: int) -> str:
     return tx
 
 
-def try_faucet(rpc: Rpc, acct, token: str, label: str, log: list) -> None:
-    bal_before = erc20_balance(rpc, token, acct.address)
-    for sig in ("faucet()", "claim()", "mint()"):
-        try:
-            tx = rpc.send(acct, token, sig, [], [])
-            rpc.wait_receipt(tx)
-            bal_after = erc20_balance(rpc, token, acct.address)
-            log.append(f"faucet {label} via {sig}: tx {tx}, balance {bal_before} -> {bal_after}")
-            return
-        except Exception as e:  # noqa: BLE001
-            log.append(f"faucet {label} via {sig} failed: {str(e)[:120]}")
-    log.append(f"faucet {label}: all routes failed; balance {bal_before}")
+def claim_once(rpc: Rpc, acct, token: str, label: str, log: list) -> bool:
+    """One faucet() claim, gated by an eth_call simulation from the same
+    address. The token faucets enforce a per-address cooldown (a second
+    claim reverts on-chain), and a broadcast revert still burns gas — so
+    never send what simulation rejects."""
+    try:
+        rpc.eth_call(token, "faucet()", [], [], [], from_addr=acct.address)
+    except Exception:  # noqa: BLE001
+        log.append(f"faucet {label} for {acct.address}: simulation reverts "
+                   "(cooldown or already claimed); skipped")
+        return False
+    try:
+        tx = rpc.send(acct, token, "faucet()", [], [])
+        rpc.wait_receipt(tx)
+        bal = erc20_balance(rpc, token, acct.address)
+        log.append(f"faucet {label} for {acct.address}: tx {tx}, balance {bal}")
+        return True
+    except Exception as e:  # noqa: BLE001
+        log.append(f"faucet {label} for {acct.address} failed: {str(e)[:120]}")
+        return False
 
 
 def main() -> None:
@@ -108,11 +117,31 @@ def main() -> None:
     dep = config.load_deployments()
     dep.setdefault("log", [])
 
+    def persist() -> None:
+        dep["log"] = dep["log"] + log
+        log.clear()
+        config.save_deployments(dep)
+
     # --- token faucets (best effort) ---
+    # The faucets cap claims per address, so BOTH the owner and the agent
+    # address claim; the agent then forwards its tokens to the owner,
+    # which does the seeding and the staging.
     if not dep.get("faucets_done"):
         for sym, t in config.TOKENS.items():
-            try_faucet(rpc, owner, t["address"], sym, log)
+            claim_once(rpc, owner, t["address"], sym, log)
+        if rpc.native_balance(agent.address) < AGENT_GAS_FUND // 2:
+            tx = rpc.send_raw(owner, agent.address, b"", value=AGENT_GAS_FUND)
+            rpc.wait_receipt(tx)
+            log.append(f"agent funded with tHSK early (for faucet claims), tx {tx}")
+        for sym, t in config.TOKENS.items():
+            claim_once(rpc, agent, t["address"], sym, log)
+        for sym, t in config.TOKENS.items():
+            bal = erc20_balance(rpc, t["address"], agent.address)
+            if bal > 0:
+                tx = erc20_transfer(rpc, agent, t["address"], owner.address, bal)
+                log.append(f"agent forwarded {bal} {sym} to owner, tx {tx}")
         dep["faucets_done"] = True
+        persist()
 
     # --- deploy MiniPools ---
     mini = dep.get("miniPools", {})
@@ -124,6 +153,8 @@ def main() -> None:
         mini[sym] = addr
         log.append(f"MiniPool {sym}/USDT deployed {addr} tx {tx}")
         print(log[-1])
+        dep["miniPools"] = mini
+        persist()
     dep["miniPools"] = mini
 
     # --- deploy vault ---
@@ -136,6 +167,7 @@ def main() -> None:
         dep["vault"] = addr
         log.append(f"SpreadVault deployed {addr} tx {tx}")
         print(log[-1])
+        persist()
 
     vault = dep["vault"]
 
@@ -160,6 +192,8 @@ def main() -> None:
         seeded[sym] = {"price": price, "tx": tx}
         log.append(f"seeded MiniPool {sym} at {price:.6f}: asset {asset_raw} quote {quote_raw} tx {tx}")
         print(log[-1])
+        dep["seeded"] = seeded
+        persist()
     dep["seeded"] = seeded
 
     # --- vault configuration ---
@@ -175,6 +209,7 @@ def main() -> None:
             rpc.wait_receipt(tx)
         dep["vault_configured"] = True
         log.append("vault configured: router approvals + MiniPool allowlist")
+        persist()
 
     # --- fund vault + agent ---
     if not dep.get("vault_funded"):
@@ -188,8 +223,7 @@ def main() -> None:
 
     dep["owner"] = owner.address
     dep["agent"] = agent.address
-    dep["log"] = dep["log"] + log
-    config.save_deployments(dep)
+    persist()
     print(json.dumps({k: dep[k] for k in ("vault", "miniPools", "owner", "agent")}, indent=2))
     print("deployments written to", config.DEPLOYMENTS_PATH)
 

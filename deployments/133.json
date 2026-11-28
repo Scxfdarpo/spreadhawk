@@ -1,0 +1,51 @@
+{
+  "miniPools": {
+    "WHSK": "0x33bb79402a0802be06d8b9f2b6171e80e54b3222",
+    "WBTC": "0x97dc03211c73d397f18e44153f33b59c5289d2e1"
+  },
+  "log": [
+    "MiniPool WHSK/USDT deployed 0x33bb79402a0802be06d8b9f2b6171e80e54b3222 tx 0x6040887abc524d6d3bcfd9f0cafa6bc9aac8bf889a2c657e54f04de7ebdbd208 (recovered: the first deploy.py run broadcast this tx at owner nonce 0 and it mined in block 36331727, but wait_receipt was lost to RPC HTTP 403 retries and the run's state was never saved; address re-derived via CREATE and verified on-chain \u2014 code present, token0=WHSK, token1=USDT)",
+    "Live-run sizing note: the token faucets cap claims per address (a second claim reverts), so both the owner and agent addresses claim (1,000 USDT / 10,000 WHSK / 0.01 WBTC each). SEED_QUOTE lowered 20,000 -> 400 USDT per MiniPool and VAULT_FUND_QUOTE 1,000 -> 400 USDT; batch staging sizes scaled to match (Phase A 600->120, B1/B3/B4 800->160, B2 crash 6,000->300 USDT).",
+    "Owner faucet claims (manual test, pre-deploy): USDT tx 0x22072a130869b758a53c3514692af0aa919419312636eb04395adf2a529b53a8 (block 36332220, +1,000 USDT); WHSK tx 0xfffdef95d1a7d03ccd4f3e015a3cedf7c5ab1b9a4a2043ef99bccd686e3f21fc (block 36332320, +10,000 WHSK); WBTC tx 0xbebdbd9a5ba9d621514279c3c215681c0573d8bed850be33f6f4131ef15e68e1 (block 36332420, +0.01 WBTC). Second claims reverted (per-address cooldown), e.g. USDT 0x7c4d74985a3fac8fa23b34a5d23520d8fe719dd7d6f029eea98fc38d62d78539.",
+    "faucet USDT for 0xdb75249615a23133fD10b8e96B9220EF1B950B5d: simulation reverts (cooldown or already claimed); skipped",
+    "faucet WBTC for 0xdb75249615a23133fD10b8e96B9220EF1B950B5d: simulation reverts (cooldown or already claimed); skipped",
+    "faucet WHSK for 0xdb75249615a23133fD10b8e96B9220EF1B950B5d: simulation reverts (cooldown or already claimed); skipped",
+    "agent funded with tHSK early (for faucet claims), tx 0x44583dc82a269aa2e56379cae7ee78954d34d8620d808a010269348cbe7876c0",
+    "faucet USDT for 0x3858856583f84c38BaFEd419b177B76d46AaA4F0: tx 0x329d4a9d63dc964dfd2fee5d2eb0fcc66f06f9f6352e7662cc1a04e9aae70bb3, balance 1000000000",
+    "faucet WBTC for 0x3858856583f84c38BaFEd419b177B76d46AaA4F0: tx 0xdb99b54fa8cf8c96f330d4d5abde22b68e662980055cafcc3d4a6c62a87c0d3b, balance 1000000",
+    "faucet WHSK for 0x3858856583f84c38BaFEd419b177B76d46AaA4F0: tx 0x77fc0adbefd8119623546121a7070ce35380a3c36bfbf55086e4452b4dfea17f, balance 10000000000000000000000",
+    "agent forwarded 1000000000 USDT to owner, tx 0xf89ccd219053cf5c3ca12fe6c32ff04c2ff6e425e9ed6f611560f21118822a06",
+    "agent forwarded 1000000 WBTC to owner, tx 0x2b74b5538c6be76d938998066b2c331fbad9f6a8cab47deb889362d9ed2a0eb7",
+    "agent forwarded 10000000000000000000000 WHSK to owner, tx 0x57ff102c9efafaa18102af8486bf126b29efb9ff207ae8c554f07ebaa27e192b",
+    "MiniPool WBTC/USDT deployed 0x97dc03211c73d397f18e44153f33b59c5289d2e1 tx 0x70aceff2ce5663565a6b1e38ef0fbe084f9715083486aa0dc230de0df09e96c4",
+    "SpreadVault deployed 0x648b37c544bc104eefb90caab994a8d31d31c727 tx 0x555c29803f0c1bbd009b92961329255826a552b0bd171b6094aa222070ba0500",
+    "seeded MiniPool WHSK at 0.086893: asset 4603349150126287880192 quote 400000000 tx 0x08ec495892cd1e3a3c7f8c6237f94e81713fb846b6651f80da9a83cba977c908",
+    "seeded MiniPool WBTC at 77178.132477: asset 518281 quote 400000000 tx 0x473b426f91c514ea36f03de4d8cdcd8ecfb7408bb4c547d69272989e00020177",
+    "vault configured: router approvals + MiniPool allowlist",
+    "vault funded with 400.0 USDT",
+    "withdrew 400000000 USDT from old vault 0x648b37c544bc104eefb90caab994a8d31d31c727 to owner, tx 0xf4e92f02320f6aba2cf9b22d3d6d0f824efeae4dc0c72bf681e1308e3be118f7",
+    "SpreadVault REDEPLOYED at 0x8e26e9cbf70e98e7fae067719e057a03884a3a09 tx 0xbfa022a5ed0c4f24e09f89a79fa13da8948bb80e2a3b248c402469c84bdd452b \u2014 fix: ISwapRouter02 ExactInputSingleParams carried a V1-style deadline field; the live HSKSwap router is SwapRouter02 (7-field, no deadline), so every swapV3 from the first vault reverted. Interface corrected, mock updated, forge suite back to 14/14 before redeploy.",
+    "new vault configured: router approvals + MiniPool allowlist",
+    "new vault funded with 400 USDT, tx 0xf09604eb77bcf99f02bfd5ea99773ffbb351cbf8f601f06d61d99c3d0f646dbb",
+    "Staging float top-up: withdrew 400 USDT from the vault to the owner (tx 0xb4cc10597626e543dfa273bb683d17eec54d7775c00e3d98dadd6e46d18e2b0e) after Phase A staging drained the owner EOA to 86.6 USDT (B2 staging reverted on ERC20InsufficientBalance, tx 0x32d207910ccbd60522d6e67a218fd64907cc3a8ba137134240069c04118aa591); the vault keeps the rest of the accumulated trading balance for Phase B.",
+    "Second staging float top-up: withdrew 400 USDT from the vault to the owner (tx 0x4e6e486cd0322fb07796783e6dce5c1a5275df73a7fd65108bbd61364b9b2479) after the supplementary Phase B staging drained the owner EOA again (B3-fix2 first stage reverted on insufficient USDT balance, tx 0x5893570fc8bc63494e65636a263300567faf9f70ba259cdc285bc60ab3495afc).",
+    "Owner raised the vault per-day cap 5,000 -> 50,000 USDT (setLimits tx 0x313b375de1375f1ac0d3f6d153e90348f5795209c64880b326bf68ab16ec63eb; per-trade cap 100 USDT and 5 s cooldown unchanged) after the live batch exhausted the 5,000 USDT day budget (spentTodayQuote read 5,0xx USDT at the time - the vault reverted further trades with DailyCap; journal refused_onchain records from seq ~255 are that cap firing, an unplanned but genuine on-chain risk-control demonstration)."
+  ],
+  "faucets_done": true,
+  "vault": "0x8e26e9cbf70e98e7fae067719e057a03884a3a09",
+  "seeded": {
+    "WHSK": {
+      "price": 0.08689325683432604,
+      "tx": "0x08ec495892cd1e3a3c7f8c6237f94e81713fb846b6651f80da9a83cba977c908"
+    },
+    "WBTC": {
+      "price": 77178.13247688186,
+      "tx": "0x473b426f91c514ea36f03de4d8cdcd8ecfb7408bb4c547d69272989e00020177"
+    }
+  },
+  "vault_configured": true,
+  "vault_funded": true,
+  "owner": "0xdb75249615a23133fD10b8e96B9220EF1B950B5d",
+  "agent": "0x3858856583f84c38BaFEd419b177B76d46AaA4F0",
+  "oldVault": "0x648b37c544bc104eefb90caab994a8d31d31c727"
+}

@@ -1,0 +1,12 @@
+{
+  "size_quote": 40.0,
+  "cycle_sec": 15,
+  "min_edge_bps": 90.0,
+  "stop_loss_bps": 200.0,
+  "daily_loss_limit_quote": 25.0,
+  "cooldown_sec": 1.0,
+  "risk_profile": "balanced",
+  "paused": false,
+  "killed": false,
+  "inject_leg_fail_once": false
+}

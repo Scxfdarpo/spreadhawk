@@ -17,15 +17,35 @@ the hash of the journal record that authorised it.
 
 ## Live evidence (testnet, chain 133)
 
-<!-- EVIDENCE: fill after the batch run -->
-- Round trips executed: **TBD** (target ≥ 30), legs: **TBD**, failed: **TBD**
-- Journal P&L sum vs on-chain vault balances: reconciled in `evidence/reconciliation.json`
+<!-- EVIDENCE: live run completed 2026-11-28 -->
+- Round trips executed: **53** (30 in the Phase A evidence batch, 23 more
+  while the Phase B risk demonstrations ran), **116 executed trade legs**,
+  58 leg-1 fills. Median leg-1 → leg-2 completion: 13 s (journal
+  timestamps, RPC-paced testnet client).
+- Realised P&L: **+594.454734 USDT** (round trips +520.94, inventory exits
+  +73.51). Reconciliation is exact: the vault was funded 400 USDT, the
+  owner withdrew 800 USDT of accumulated balance mid-run as staging float,
+  and the final vault balance is 194.454734 USDT — the journal sum matches
+  the chain to 6 decimals. Journal hash chain verified; all 116 leg
+  transactions checked on-chain; the vault's `tradesExecuted()` counter
+  reads exactly 116 (`evidence/reconciliation.json`).
 - Risk demonstrations, all with real transactions: per-trade cap refusal
-  (vault reverts `TradeCap`), stop-loss exit after an injected leg failure +
-  staged price crash, daily-loss breaker refusing further signals, guardian
-  pause reverting a trade (`VaultPaused`)
-- Contracts: SpreadVault `TBD`, MiniPool WHSK/USDT `TBD`, MiniPool WBTC/USDT `TBD`
-- Live dashboard (reads the chain directly): **TBD**
+  (vault reverts `TradeCap`, e.g. tx
+  `0x1040ffbebb43910258212b967a33c6f8fb92600dcf6981f5d5aeedd3200b0ae9`),
+  stop-loss exits after injected leg failures + staged price crashes
+  (e.g. exit tx
+  `0xe73cb7709c1c7e3e158a4421d04d2a44f7b23c50e4b09ea104c1a8343ec9c22c`,
+  −0.239619 USDT), the daily-loss breaker refusing a fresh signal
+  (journal record seq 278, reason `daily_loss_breaker`), guardian pause /
+  unpause (txs `0x4c8c7f19bfe100cd2cebc89c1f7ceaf5221668f09954ba70b03b8e1ba1511171`
+  / `0x16e6c42b8ace54e42cae93813b3c068584316a50d5ffb5789221f3f1b3579e17`),
+  and — unplanned — the vault's own daily cap firing when the batch
+  exhausted its 5,000 USDT day budget (`spentTodayQuote` 4,961.5 USDT;
+  further trades reverted `DailyCap` until the owner raised the cap).
+- Contracts: SpreadVault `0x8e26e9cbf70e98e7fae067719e057a03884a3a09`,
+  MiniPool WHSK/USDT `0x33bb79402a0802be06d8b9f2b6171e80e54b3222`,
+  MiniPool WBTC/USDT `0x97dc03211c73d397f18e44153f33b59c5289d2e1`
+- Live dashboard (reads the chain directly): https://scxfdarpo.github.io/spreadhawk/
 
 ## Why this design (mapped to the judging criteria)
 
@@ -79,19 +99,51 @@ its executions.
   same vault/agent pair would point at two independent venues.
 - Testnet tokens have no real value; P&L is real arithmetic on real
   transactions, denominated in test USDT.
-- The stop-loss/breaker demonstration uses a deliberately tightened test
-  configuration (stop-loss 80 bps, loss limit 0.3 USDT) so a single capped
-  loss visibly trips the breaker; the parameters are recorded in the batch
-  log.
+- Sizing was scaled to the faucet reality: the test-token faucets cap
+  claims per address, so both the owner and the agent address claimed
+  (2,000 USDT / 20,000 WHSK / 0.02 WBTC in total). The MiniPools are
+  seeded with 400 USDT each and the vault was funded with 400 USDT, not
+  the 20,000 / 1,000 originally planned; staging sizes were scaled to
+  match. Every figure is recorded in `deployments/133.json`.
+- The stop-loss/breaker demonstration uses deliberately tightened test
+  configurations so a single capped loss visibly trips the breaker. The
+  main batch's attempt (stop-loss 80 bps, loss limit 0.3 USDT) raced
+  itself — the inventory handler exited the fault-injected position at a
+  +41.16 USDT profit before the crash swap landed — so supplementary
+  runs with manual cycle control completed the demonstrations at
+  30 bps / 0.25 USDT (stop-loss exit, −0.239619 USDT) and 30 bps /
+  0.15 USDT (breaker trip + refusal). All parameter sets and outcomes
+  are recorded in `evidence/batch-log.jsonl`.
+- Engineering incidents during the live run, all disclosed in
+  `deployments/133.json`: the first SpreadVault's router interface
+  carried a V1-style `deadline` field while the live HSKSwap router is
+  SwapRouter02 (7 fields) — every `swapV3` reverted until the interface
+  was fixed and the vault redeployed (the first vault,
+  `0x648b37c544bc104eefb90caab994a8d31d31c727`, was drained and is
+  superseded; the test mock had encoded the same wrong ABI, which is
+  why the unit tests could not catch it — the mock is fixed too). A
+  float-rounding overshoot in leg-2 sizing stranded one position
+  (458.68 WHSK) after `ERC20InsufficientBalance` reverts; sell amounts
+  are now capped at the vault's actual balance, and the stranded
+  position was recovered at +33.05 USDT. The owner twice withdrew
+  400 USDT of accumulated vault profits as staging float after the
+  stager EOA ran dry, and raised the vault's daily cap (5,000 →
+  50,000 USDT, `setLimits` tx
+  `0x313b375de1375f1ac0d3f6d153e90348f5795209c64880b326bf68ab16ec63eb`)
+  after the batch exhausted it — owner prerogatives the agent key
+  cannot exercise.
 
 ## Layout
 
 - `contracts/` — Foundry project (`MiniPool.sol`, `SpreadVault.sol`, tests)
 - `src/` — agent (`agent.py`), conversational CLI (`chat.py`), pricing /
   risk / journal / RPC modules, offline tests (`test_logic.py`)
-- `scripts/` — `deploy.py`, `stage.py`, `batch.py`, `reconcile.py`
+- `scripts/` — `deploy.py`, `stage.py`, `batch.py`, `reconcile.py`, plus
+  the supplementary Phase B drivers (`batch_b_fix.py`, `batch_b3_fix2.py`,
+  `batch_b3_fix3.py`) whose runs are logged in the batch log
 - `evidence/` — journal, staging log, batch log, reconciliation, state
 - `dashboard/` — static page reading the vault and venues from the chain
+  (published copy in `docs/`)
 - `deployments/133.json` — addresses and deployment log
 
 ## Run it

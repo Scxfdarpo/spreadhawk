@@ -1,0 +1,13 @@
+{
+  "journal_chain_ok": true,
+  "journal_records": 278,
+  "journal_head": "439d95294f143e809e62d8d80a874026b720019363dd046a2345cbd0ba639840",
+  "executed_legs_in_journal": 116,
+  "leg_txs_checked": 116,
+  "leg_txs_bad": [],
+  "vault_tradesExecuted_counter": 116,
+  "legs_match_counter": true,
+  "journal_round_trip_pnl_quote_sum": 594.454734,
+  "vault_usdt_balance_now": 194.454734,
+  "trade_executed_topic": "0x7364dff6d4da70bd43aa7f13e86bda9e6ca1b7a91c825ed45b30b2c36de2dd4a"
+}

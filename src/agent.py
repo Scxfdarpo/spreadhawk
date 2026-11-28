@@ -197,7 +197,11 @@ class Agent:
             "qty_asset": qty, "entry_price": pos.entry_price, "mark_price": mark,
             "venue": venue, "stop_loss": stop})
         try:
-            amount_in = int(qty * (10 ** v.dec))
+            # Cap at the vault's real balance: qty is a float64 and
+            # int(qty * 10**dec) can round a few thousand wei ABOVE the
+            # actual balance, which reverts the pool's transferFrom with
+            # ERC20InsufficientBalance (seen live 2026-11-28).
+            amount_in = min(int(qty * (10 ** v.dec)), self.vault_balance(v.asset))
             min_out = int(proceeds_quote * 0.99 * (10 ** USDT_DEC))
             tx, got_raw = self._vault_swap(symbol, venue, v.asset, amount_in, min_out, rec["hash"])
             got = got_raw / (10 ** USDT_DEC)
@@ -259,7 +263,7 @@ class Agent:
             exp_out = self.quote_sell(symbol, cheap, qty)
             self.journal.append("stop_loss_triggered", symbol, {
                 "implied_bps": round(implied_bps, 1), "exit_venue": exit_venue})
-        amount_in2 = int(qty * (10 ** v.dec))
+        amount_in2 = min(int(qty * (10 ** v.dec)), self.vault_balance(v.asset))
         min_out2 = int(exp_out * 0.99 * (10 ** USDT_DEC))
         try:
             tx2, got2_raw = self._vault_swap(symbol, exit_venue, v.asset, amount_in2, min_out2, rec["hash"])

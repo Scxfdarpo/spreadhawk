@@ -93,7 +93,7 @@ def main() -> None:
         sym = markets[i % 2]
         direction = directions[(i // 2) % 2]
         before = count_kind("round_trip")
-        stager.stage(rpc, owner, dep, sym, direction, 600.0, f"batch A round {i}")
+        stager.stage(rpc, owner, dep, sym, direction, 120.0, f"batch A round {i}")
         ok = run_until(agent, lambda r: r["kind"] == "round_trip" and r["market"] == sym,
                        timeout=240, label=f"A{i}")
         blog({"phase": "A", "round": i, "market": sym, "direction": direction,
@@ -105,7 +105,7 @@ def main() -> None:
     ctl["size_quote"] = 150.0          # above the vault's 100 USDT on-chain cap
     agent.engine.cfg.max_trade_quote = 10_000.0  # off-chain cap lifted so the CHAIN is the guard
     save_control(ctl)
-    stager.stage(rpc, owner, dep, "WHSK", "rich_mini", 800.0, "batch B1 cap refusal")
+    stager.stage(rpc, owner, dep, "WHSK", "rich_mini", 160.0, "batch B1 cap refusal")
     run_until(agent, lambda r: r["kind"] == "refused_onchain", timeout=240, label="B1")
     blog({"phase": "B1", "refused_onchain_total": count_kind("refused_onchain")})
     ctl = load_control()
@@ -122,16 +122,16 @@ def main() -> None:
     ctl["stop_loss_bps"] = 80.0
     ctl["inject_leg_fail_once"] = True
     save_control(ctl)
-    stager.stage(rpc, owner, dep, "WHSK", "rich_mini", 800.0, "batch B2 leg1 then fault")
+    stager.stage(rpc, owner, dep, "WHSK", "rich_mini", 160.0, "batch B2 leg1 then fault")
     run_until(agent, lambda r: r["kind"] == "leg_failed", timeout=240, label="B2-leg")
     # leg 1 bought on HSKSwap while Mini was rich; now crash Mini below the
     # entry so the only exits are at a loss beyond the stop-loss.
-    stager.stage(rpc, owner, dep, "WHSK", "crash_mini", 6000.0, "batch B2 crash Mini price")
+    stager.stage(rpc, owner, dep, "WHSK", "crash_mini", 300.0, "batch B2 crash Mini price")
     run_until(agent, lambda r: r["kind"] == "stop_loss_exit", timeout=240, label="B2-exit")
     blog({"phase": "B2", "stop_loss_exits": count_kind("stop_loss_exit"),
           "breaker_tripped": agent.engine.breaker_tripped})
     # breaker check: stage a fresh gap; the agent must refuse
-    stager.stage(rpc, owner, dep, "WBTC", "rich_mini", 800.0, "batch B3 breaker check")
+    stager.stage(rpc, owner, dep, "WBTC", "rich_mini", 160.0, "batch B3 breaker check")
     run_until(agent, lambda r: r["kind"] == "refused" and r["data"].get("reason") == "daily_loss_breaker",
               timeout=240, label="B3")
     blog({"phase": "B3", "refusals": count_kind("refused")})
@@ -146,7 +146,7 @@ def main() -> None:
     tx = rpc.send(owner, dep["vault"], "pause()", [], [])
     rpc.wait_receipt(tx)
     blog({"phase": "B4", "vault_paused_tx": tx})
-    stager.stage(rpc, owner, dep, "WHSK", "rich_mini", 800.0, "batch B4 paused vault")
+    stager.stage(rpc, owner, dep, "WHSK", "rich_mini", 160.0, "batch B4 paused vault")
     run_until(agent, lambda r: r["kind"] == "refused_onchain", timeout=240, label="B4")
     tx = rpc.send(owner, dep["vault"], "unpause()", [], [])
     rpc.wait_receipt(tx)

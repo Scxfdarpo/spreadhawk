@@ -1,0 +1,43 @@
+{
+  "ts": 1795856686,
+  "control": {
+    "size_quote": 40.0,
+    "cycle_sec": 15,
+    "min_edge_bps": 90.0,
+    "stop_loss_bps": 30.0,
+    "daily_loss_limit_quote": 0.15,
+    "cooldown_sec": 1.0,
+    "risk_profile": "balanced",
+    "paused": false,
+    "killed": false,
+    "inject_leg_fail_once": false
+  },
+  "markets": {
+    "WHSK": {
+      "price_v3": 0.08709282754774593,
+      "price_mini": 0.0684983953380657,
+      "mini_reserve_asset": 5249060948442258939627,
+      "mini_reserve_quote": 359552252
+    },
+    "WBTC": {
+      "price_v3": 77993.20510066689,
+      "price_mini": 91946.85802152741,
+      "mini_reserve_asset": 477995,
+      "mini_reserve_quote": 439501384
+    }
+  },
+  "engine": {
+    "realised_pnl_quote": 5.277796000000002,
+    "spent_today_quote": 125.496836,
+    "breaker_tripped": false,
+    "killed": false,
+    "positions": {}
+  },
+  "vault": {
+    "USDT": 194.694353,
+    "WHSK": 9.4399e-14,
+    "WBTC": 2e-08
+  },
+  "journal_head": "b76b5d4a3aad522d1d3a077f304607aef03fa3ab7efaa9a50be0797d99e1077b",
+  "journal_seq": 271
+}

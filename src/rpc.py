@@ -1,18 +1,20 @@
 """Minimal JSON-RPC client for HSK Chain testnet.
 
-Uses urllib (honours the shell's egress proxy env vars) and eth-account /
-eth-abi from the project venv — no web3 dependency. Legacy (type-0)
-transactions with the RPC's gas price, which the OP-stack testnet accepts.
+Transport is a curl subprocess (honours the shell's egress proxy env vars
+and survives the endpoint's intermittent Cloudflare 403/301 responses that
+break urllib) plus eth-account / eth-abi from the project venv — no web3
+dependency. Legacy (type-0) transactions with the RPC's gas price, which
+the OP-stack testnet accepts.
 """
 from __future__ import annotations
 
 import json
+import subprocess
 import time
-import urllib.request
 
 from eth_abi import decode, encode
 from eth_account import Account
-from eth_utils import function_signature_to_4byte_selector, keccak
+from eth_utils import function_signature_to_4byte_selector, keccak, to_checksum_address
 
 from config import CHAIN_ID, RPC_URL
 
@@ -28,29 +30,47 @@ class Rpc:
 
     def call(self, method: str, params: list):
         self._id += 1
-        body = json.dumps({"jsonrpc": "2.0", "id": self._id, "method": method, "params": params}).encode()
-        req = urllib.request.Request(self.url, data=body, headers={
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
-        })
+        body = json.dumps({"jsonrpc": "2.0", "id": self._id, "method": method, "params": params})
         last_err = None
-        for attempt in range(4):
+        backoffs = [2, 4, 6, 10, 15, 20, 25, 30, 30, 30]
+        for attempt in range(len(backoffs) + 1):
             try:
-                with urllib.request.urlopen(req, timeout=45) as resp:
-                    out = json.loads(resp.read())
+                proc = subprocess.run(
+                    ["curl", "-sS", "-m", "30", "-L",
+                     "--post301", "--post302", "--post303",
+                     "-X", "POST", self.url,
+                     "-H", "Content-Type: application/json",
+                     "-H", "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
+                     "--data-binary", body],
+                    capture_output=True, text=True, timeout=40)
+                if proc.returncode != 0:
+                    raise RpcError(f"curl rc={proc.returncode}: {proc.stderr.strip()[:160]}")
+                out = json.loads(proc.stdout)
                 if "error" in out:
-                    raise RpcError(str(out["error"]))
+                    # A JSON-RPC error object (revert, invalid params, ...)
+                    # is deterministic — do not burn the retry ladder on it.
+                    err = RpcError(str(out["error"]))
+                    err.deterministic = True
+                    raise err
+                time.sleep(0.3)  # gentle pacing: the endpoint rate-limits bursts
                 return out["result"]
             except Exception as e:  # noqa: BLE001 - retry transient RPC/proxy failures
+                if getattr(e, "deterministic", False):
+                    raise
                 last_err = e
-                time.sleep(2 * (attempt + 1))
+                if attempt < len(backoffs):
+                    time.sleep(backoffs[attempt])
         raise RpcError(f"{method} failed after retries: {last_err}")
 
     # ---------- generic contract helpers ----------
 
-    def eth_call(self, to: str, sig: str, arg_types: list, args: list, ret_types: list):
+    def eth_call(self, to: str, sig: str, arg_types: list, args: list, ret_types: list,
+                 from_addr: str | None = None):
         data = function_signature_to_4byte_selector(sig) + encode(arg_types, args)
-        raw = self.call("eth_call", [{"to": to, "data": "0x" + data.hex()}, "latest"])
+        obj = {"to": to, "data": "0x" + data.hex()}
+        if from_addr is not None:
+            obj["from"] = from_addr
+        raw = self.call("eth_call", [obj, "latest"])
         return decode(ret_types, bytes.fromhex(raw[2:]))
 
     def send(self, acct, to: str, sig: str, arg_types: list, args: list,
@@ -71,10 +91,16 @@ class Rpc:
             "data": data,
         }
         if to is not None:
-            tx["to"] = to
+            # eth-account rejects non-checksummed 'to' addresses (e.g. ones
+            # stored lowercase in deployments JSON); normalise centrally.
+            tx["to"] = to_checksum_address(to)
         if gas is None:
             try:
-                est = self.call("eth_estimateGas", [{**tx, "from": acct.address, "gasPrice": hex(gas_price)}])
+                est_params = {"from": acct.address, "gasPrice": hex(gas_price),
+                              "value": hex(value), "data": "0x" + data.hex()}
+                if to is not None:
+                    est_params["to"] = to
+                est = self.call("eth_estimateGas", [est_params])
                 tx["gas"] = int(int(est, 16) * 1.3)
             except RpcError:
                 tx["gas"] = 3_000_000
