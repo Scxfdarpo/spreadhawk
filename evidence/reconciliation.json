@@ -1,13 +1,13 @@
 {
   "journal_chain_ok": true,
-  "journal_records": 293,
-  "journal_head": "e39e8e3d6bc5c4ed0cb04e14df94f21aa118378433cf40f3ee2ca2d8fdb36a2e",
-  "executed_legs_in_journal": 124,
-  "leg_txs_checked": 124,
+  "journal_records": 382,
+  "journal_head": "7900ce3ed87360994ae65859698d6ec1ecbc685c5aaef5466e856dcf4741666e",
+  "executed_legs_in_journal": 168,
+  "leg_txs_checked": 168,
   "leg_txs_bad": [],
-  "vault_tradesExecuted_counter": 124,
+  "vault_tradesExecuted_counter": 168,
   "legs_match_counter": true,
-  "journal_round_trip_pnl_quote_sum": 673.829783,
-  "vault_usdt_balance_now": 273.829783,
+  "journal_round_trip_pnl_quote_sum": 910.413943,
+  "vault_usdt_balance_now": 310.413943,
   "trade_executed_topic": "0x7364dff6d4da70bd43aa7f13e86bda9e6ca1b7a91c825ed45b30b2c36de2dd4a"
 }

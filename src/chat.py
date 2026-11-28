@@ -34,6 +34,7 @@ HELP = """commands:
   set edge <bps>         minimum net edge to trade
   set stoploss <bps>     stop-loss threshold
   set losslimit <usdt>   daily realised-loss breaker
+  set oracle <bps>       Supra sanity-check deviation bound
   set risk <cautious|balanced|bold>
   pause | resume         stop / restart trading (state kept)
   kill | revive          kill switch on / off
@@ -112,6 +113,8 @@ def handle(cmd: str) -> str:
             ctl["stop_loss_bps"] = float(val)
         elif key == "losslimit":
             ctl["daily_loss_limit_quote"] = float(val)
+        elif key == "oracle":
+            ctl["oracle_max_dev_bps"] = float(val)
         elif key == "risk":
             if val not in PROFILE_ADJ:
                 return f"unknown profile {val} (cautious|balanced|bold)"

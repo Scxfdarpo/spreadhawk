@@ -1,5 +1,5 @@
 {
-  "size_quote": 25.0,
+  "size_quote": 40.0,
   "cycle_sec": 15,
   "min_edge_bps": 90.0,
   "stop_loss_bps": 200.0,
@@ -8,5 +8,7 @@
   "risk_profile": "balanced",
   "paused": false,
   "killed": false,
-  "inject_leg_fail_once": false
+  "inject_leg_fail_once": false,
+  "oracle_check": true,
+  "oracle_max_dev_bps": 3000.0
 }

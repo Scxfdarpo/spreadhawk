@@ -17,18 +17,21 @@ the hash of the journal record that authorised it.
 
 ## Live evidence (testnet, chain 133)
 
-<!-- EVIDENCE: live run completed 2026-11-28 -->
-- Round trips executed: **57** (30 in the Phase A evidence batch, 23 more
-  while the Phase B risk demonstrations ran, 4 in the demo-video chat session), **124 executed trade legs**,
-  62 leg-1 fills. Median leg-1 → leg-2 completion: 13 s (journal
+<!-- EVIDENCE: live runs completed 2026-11-28 (run 1 + oracle-enabled batch 2) -->
+- Round trips executed: **79** (57 in run 1 — the Phase A evidence batch,
+  the Phase B risk demonstrations and the demo-video chat session — plus
+  22 more in the oracle-enabled batch 2), **168 executed trade legs**,
+  84 leg-1 fills. Median leg-1 → leg-2 completion: 13 s (journal
   timestamps, RPC-paced testnet client).
-- Realised P&L: **+673.829783 USDT** (round trips +600.32, inventory exits
-  +73.51). Reconciliation is exact: the vault was funded 400 USDT, the
-  owner withdrew 800 USDT of accumulated balance mid-run as staging float,
-  and the final vault balance is 273.829783 USDT — the journal sum matches
-  the chain to 6 decimals. Journal hash chain verified; all 124 leg
-  transactions checked on-chain; the vault's `tradesExecuted()` counter
-  reads exactly 124 (`evidence/reconciliation.json`).
+- Realised P&L: **+910.413943 USDT** (run 1 +673.829783, batch 2
+  +236.58416). Reconciliation over the FULL history is exact: the vault
+  was funded 400 USDT, the owner withdrew 1,000 USDT of accumulated
+  balance in total as staging float (800 in run 1, 200 in batch 2), and
+  the final vault balance is 310.413943 USDT — the journal sum matches
+  the chain to 6 decimals. Journal hash chain verified (382 records);
+  all 168 leg transactions checked on-chain; the vault's
+  `tradesExecuted()` counter reads exactly 168
+  (`evidence/reconciliation.json`).
 - Risk demonstrations, all with real transactions: per-trade cap refusal
   (vault reverts `TradeCap`, e.g. tx
   `0x1040ffbebb43910258212b967a33c6f8fb92600dcf6981f5d5aeedd3200b0ae9`),
@@ -75,9 +78,32 @@ visibly governs the next trades (shown in the demo video).
   carries the authorising record's hash, so the log and the chain match 1:1.
   `scripts/reconcile.py` re-verifies the chain, every leg transaction, the
   vault's trade counter, and the P&L sum against vault balances.
-- Tests: 14 Foundry tests for the contracts (caps, roles, pause, cooldown,
-  day rollover, MiniPool math + fuzz) and 8 Python tests for pricing, the
-  risk engine and the journal chain — all passing.
+- Tests: **83, all passing** — 52 Foundry tests for the contracts
+  (unit + fuzz + invariant campaigns covering caps incl. sells counted by
+  min-out, roles, pause, cooldown, day rollover, journal-hash anchoring,
+  MiniPool constant-product invariant and exact fee math) and 31 Python
+  tests for pricing edges, the risk engine, journal tamper detection,
+  the oracle check and chat parameter effects.
+- **Supra oracle sanity check** (`src/oracle.py`): before every round
+  trip the agent reads the pair's Supra S-Value feed on chain 133
+  (storage `0x6Cd59830AAD978446e6cc7f6cc173aF7656Fb917`; BTC/USD pair 0,
+  HSK/USD pair 517) and journals `oracle_price`,
+  `oracle_deviation_bps` vs the HSKSwap spot price, `oracle_age_sec`
+  and `oracle_status` on the signal record. A deviation beyond the
+  configured bound (default 3,000 bps, settable via chat: `set oracle
+  <bps>`) vetoes the trade with a journalled refusal. Honest caveat:
+  the testnet feed's last update is dated 2026-11-24, so the band is
+  deliberately wide — it catches catastrophic pair/decimal errors, not
+  fine mispricing; all 22 batch-2 signals carry oracle fields (observed
+  deviations ~660–2,270 bps, 0 vetoes). If the feed is unreadable the
+  agent fails open and journals `oracle_status: "unavailable"`.
+- Contract source verification on the Blockscout explorer
+  (testnet-explorer.hskchain.net) was attempted via its v2 API
+  (flattened-code submission for all three contracts); the submission
+  could not be completed from this environment, so the contracts are
+  **not yet explorer-verified** — the full source is public in this
+  repo and the deployed bytecode is reproducible from it with the
+  committed Foundry profile (solc 0.8.24, optimizer 200, cancun).
 
 **Innovation.** Two-leg cross-venue arbitrage (capturing the spread
 outright) rather than single-leg mean reversion; a stop-loss that protects
@@ -137,8 +163,10 @@ its executions.
 
 - `contracts/` — Foundry project (`MiniPool.sol`, `SpreadVault.sol`, tests)
 - `src/` — agent (`agent.py`), conversational CLI (`chat.py`), pricing /
-  risk / journal / RPC modules, offline tests (`test_logic.py`)
-- `scripts/` — `deploy.py`, `stage.py`, `batch.py`, `reconcile.py`, plus
+  risk / journal / RPC / Supra-oracle modules, offline tests
+  (`test_logic.py`)
+- `scripts/` — `deploy.py`, `stage.py`, `batch.py`, `batch2.py`
+  (oracle-enabled batch), `reconcile.py`, plus
   the supplementary Phase B drivers (`batch_b_fix.py`, `batch_b3_fix2.py`,
   `batch_b3_fix3.py`) whose runs are logged in the batch log
 - `evidence/` — journal, staging log, batch log, reconciliation, state

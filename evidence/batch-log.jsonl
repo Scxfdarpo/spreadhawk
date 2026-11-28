@@ -35,3 +35,18 @@
 {"ts": 1795856889, "phase": "B3-fix3", "stop_loss_exit_recorded": true, "realised_pnl": -0.23961899999999758, "breaker_tripped": true}
 {"ts": 1795856934, "phase": "B3-fix3", "breaker_refusal_recorded": true}
 {"ts": 1795856934, "phase": "B3-fix3-done"}
+{"ts": 1795875651, "phase": "A2", "event": "start", "round_trips_at_start": 57, "agent_thsk": 0.011286873999857608, "owner_thsk": 0.060316232296207736}
+{"ts": 1795875747, "phase": "A2", "round": 0, "market": "WHSK", "direction": "rich_mini", "filled": true, "new_round_trips": 2}
+{"ts": 1795875845, "phase": "A2", "round": 1, "market": "WBTC", "direction": "rich_mini", "filled": true, "new_round_trips": 4}
+{"ts": 1795876172, "phase": "timeout", "label": "A2-2"}
+{"ts": 1795876172, "phase": "A2", "round": 2, "market": "WHSK", "direction": "cheap_mini", "filled": false, "new_round_trips": 7}
+{"ts": 1795876242, "phase": "A2", "round": 3, "market": "WBTC", "direction": "cheap_mini", "filled": true, "new_round_trips": 8}
+{"ts": 1795876334, "phase": "A2", "round": 4, "market": "WHSK", "direction": "rich_mini", "filled": true, "new_round_trips": 10}
+{"ts": 1795876427, "phase": "A2", "round": 5, "market": "WBTC", "direction": "rich_mini", "filled": true, "new_round_trips": 12}
+{"ts": 1795876520, "phase": "A2", "round": 6, "market": "WHSK", "direction": "cheap_mini", "filled": true, "new_round_trips": 14}
+{"ts": 1795876615, "phase": "A2", "round": 7, "market": "WBTC", "direction": "cheap_mini", "filled": true, "new_round_trips": 16}
+{"ts": 1795876711, "phase": "A2", "round": 8, "market": "WHSK", "direction": "rich_mini", "filled": true, "new_round_trips": 18}
+{"ts": 1795876723, "phase": "A2", "event": "float_topup", "amount_quote": 200.0, "tx": "0xb605d0e3adad0ed7e67653c2b59c8d951a710100c0dadf5394df6701cd21706e"}
+{"ts": 1795876817, "phase": "A2", "round": 9, "market": "WBTC", "direction": "rich_mini", "filled": true, "new_round_trips": 20}
+{"ts": 1795876912, "phase": "A2", "round": 10, "market": "WHSK", "direction": "cheap_mini", "filled": true, "new_round_trips": 22}
+{"ts": 1795876914, "phase": "A2-done", "new_round_trips": 22, "round_trips_total": 79, "leg1_filled_total": 84, "oracle_vetoes": 0, "agent_thsk": 0.005668016261618424, "owner_thsk": 0.05900725834905084}

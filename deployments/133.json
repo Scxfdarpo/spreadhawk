@@ -29,7 +29,9 @@
     "new vault funded with 400 USDT, tx 0xf09604eb77bcf99f02bfd5ea99773ffbb351cbf8f601f06d61d99c3d0f646dbb",
     "Staging float top-up: withdrew 400 USDT from the vault to the owner (tx 0xb4cc10597626e543dfa273bb683d17eec54d7775c00e3d98dadd6e46d18e2b0e) after Phase A staging drained the owner EOA to 86.6 USDT (B2 staging reverted on ERC20InsufficientBalance, tx 0x32d207910ccbd60522d6e67a218fd64907cc3a8ba137134240069c04118aa591); the vault keeps the rest of the accumulated trading balance for Phase B.",
     "Second staging float top-up: withdrew 400 USDT from the vault to the owner (tx 0x4e6e486cd0322fb07796783e6dce5c1a5275df73a7fd65108bbd61364b9b2479) after the supplementary Phase B staging drained the owner EOA again (B3-fix2 first stage reverted on insufficient USDT balance, tx 0x5893570fc8bc63494e65636a263300567faf9f70ba259cdc285bc60ab3495afc).",
-    "Owner raised the vault per-day cap 5,000 -> 50,000 USDT (setLimits tx 0x313b375de1375f1ac0d3f6d153e90348f5795209c64880b326bf68ab16ec63eb; per-trade cap 100 USDT and 5 s cooldown unchanged) after the live batch exhausted the 5,000 USDT day budget (spentTodayQuote read 5,0xx USDT at the time - the vault reverted further trades with DailyCap; journal refused_onchain records from seq ~255 are that cap firing, an unplanned but genuine on-chain risk-control demonstration)."
+    "Owner raised the vault per-day cap 5,000 -> 50,000 USDT (setLimits tx 0x313b375de1375f1ac0d3f6d153e90348f5795209c64880b326bf68ab16ec63eb; per-trade cap 100 USDT and 5 s cooldown unchanged) after the live batch exhausted the 5,000 USDT day budget (spentTodayQuote read 5,0xx USDT at the time - the vault reverted further trades with DailyCap; journal refused_onchain records from seq ~255 are that cap firing, an unplanned but genuine on-chain risk-control demonstration).",
+    "Round-2 staging float top-up: withdrew 200.0 USDT from the vault to the owner (tx 0xb605d0e3adad0ed7e67653c2b59c8d951a710100c0dadf5394df6701cd21706e) during the oracle batch.",
+    "Batch 2 (upgrade round, 2026-11-28): +22 round trips (79 total), +44 legs (168 total), journal 382 records, batch P&L +236.58416 USDT, total P&L +910.413943 USDT; full-history reconciliation EXACT (see batch2_upgrade_round)."
   ],
   "faucets_done": true,
   "vault": "0x8e26e9cbf70e98e7fae067719e057a03884a3a09",
@@ -47,5 +49,26 @@
   "vault_funded": true,
   "owner": "0xdb75249615a23133fD10b8e96B9220EF1B950B5d",
   "agent": "0x3858856583f84c38BaFEd419b177B76d46AaA4F0",
-  "oldVault": "0x648b37c544bc104eefb90caab994a8d31d31c727"
+  "oldVault": "0x648b37c544bc104eefb90caab994a8d31d31c727",
+  "batch2_upgrade_round": {
+    "date": "2026-11-28",
+    "driver": "scripts/batch2.py (Phase-A style, Supra oracle check enabled)",
+    "new_round_trips": 22,
+    "round_trips_total": 79,
+    "executed_legs_total": 168,
+    "journal_records_total": 382,
+    "batch2_pnl_quote": 236.58416,
+    "total_pnl_quote": 910.413943,
+    "oracle": "Supra S-Value feed (storage 0x6Cd59830AAD978446e6cc7f6cc173aF7656Fb917; BTC/USD pair 0, HSK/USD pair 517) read before every round trip; all 22 batch-2 signal records carry oracle_status/oracle_price/oracle_deviation_bps/oracle_age_sec; 0 vetoes (observed deviations ~660-2270 bps vs the 3000 bps bound). Feed last updated 2026-11-24 (stale) - documented in README.",
+    "float_topup": {
+      "amount_quote": 200.0,
+      "tx": "0xb605d0e3adad0ed7e67653c2b59c8d951a710100c0dadf5394df6701cd21706e",
+      "note": "Owner withdrew 200 USDT from the vault mid-batch to keep staging funded (same disclosed mechanism as run 1). Total owner withdrawals across both runs: 1000 USDT."
+    },
+    "reconciliation": "FULL history re-verified after batch 2: journal chain OK (382 records), 168/168 leg txs on-chain status 1, vault tradesExecuted() 168 == journal legs, balance identity exact: 400 funded + 910.413943 P&L - 1000 withdrawn = 310.413943 = actual vault USDT balance.",
+    "gas_after": {
+      "owner_thsk": 0.05900725834905084,
+      "agent_thsk": 0.005668016261618424
+    }
+  }
 }

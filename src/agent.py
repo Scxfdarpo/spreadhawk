@@ -14,7 +14,11 @@ Risk behaviour:
   exited on the next cycle, immediately if it is down past the stop-loss;
 - if leg 2's quote implies a loss beyond the stop-loss, the agent exits
   back on the entry venue at once instead of completing the trade;
-- a daily realised-loss breaker halts trading for the day.
+- a daily realised-loss breaker halts trading for the day;
+- a Supra oracle sanity check (oracle.py) runs before every round trip:
+  the feed price is compared with the HSKSwap spot price, the measured
+  deviation is written into the signal record, and a deviation past the
+  configured bound vetoes the trade.
 
 Control: evidence/control.json is re-read every cycle (the chat writes
 it): trade size, cycle seconds, min edge, stop-loss, risk profile,
@@ -35,6 +39,7 @@ from eth_account import Account
 
 import config
 from journal import Journal
+from oracle import DEFAULT_MAX_DEV_BPS, evaluate as oracle_evaluate, read_feed as supra_read_feed
 from pricing import mini_price_in_quote, two_leg_net_bps, v3_price_in_quote
 from risk import RiskConfig, RiskEngine
 from rpc import Rpc, erc20_balance, mini_quote, mini_state, v3_pool_state, v3_quote
@@ -53,6 +58,8 @@ DEFAULT_CONTROL = {
     "paused": False,
     "killed": False,
     "inject_leg_fail_once": False,
+    "oracle_check": True,
+    "oracle_max_dev_bps": DEFAULT_MAX_DEV_BPS,
 }
 
 PROFILE_ADJ = {
@@ -99,6 +106,9 @@ class Agent:
         self.engine = RiskEngine(RiskConfig(max_trade_quote=100.0, daily_cap_quote=5000.0))
         self.views = {s: MarketView(s) for s in config.MARKETS}
         self.last_state = {}
+        # Supra sanity-check reader (symbol -> SupraFeed | None). A plain
+        # attribute so offline tests can inject a stub feed.
+        self.oracle_reader = lambda sym: supra_read_feed(self.rpc, sym)
 
     # ---------- chain reads ----------
 
@@ -226,9 +236,28 @@ class Agent:
                 "price_v3": p_v3, "price_mini": p_mini, "net_edge_bps": round(net, 1),
                 "needed_bps": edge_need})
             return
+        # --- Supra oracle sanity check (see oracle.py) ---
+        # The oracle price is compared with the HSKSwap spot price and the
+        # result is merged into the signal record itself; a deviation past
+        # the configured bound vetoes the trade before any leg executes.
+        oracle_info = {"oracle_status": "disabled"}
+        if ctl.get("oracle_check", True):
+            try:
+                feed = self.oracle_reader(symbol)
+                oracle_info = oracle_evaluate(
+                    feed, p_v3, float(ctl.get("oracle_max_dev_bps", DEFAULT_MAX_DEV_BPS)))
+            except Exception:  # noqa: BLE001 - a failed read is journalled, never fatal
+                oracle_info = {"oracle_status": "unavailable", "oracle_deviation_bps": None}
         rec = self.journal.append("signal", symbol, {
             "price_v3": p_v3, "price_mini": p_mini, "net_edge_bps": round(net, 1),
-            "buy_venue": cheap, "sell_venue": rich, "size_quote": size})
+            "buy_venue": cheap, "sell_venue": rich, "size_quote": size,
+            **oracle_info})
+        if oracle_info.get("oracle_status") == "veto":
+            self.journal.append("refused", symbol, {
+                "reason": "oracle_deviation", "signal_hash": rec["hash"],
+                "oracle_deviation_bps": oracle_info.get("oracle_deviation_bps"),
+                "oracle_max_dev_bps": oracle_info.get("oracle_max_dev_bps")})
+            return
         ok, reason = self.engine.check_trade(symbol, size)
         if not ok:
             self.journal.append("refused", symbol, {"reason": reason, "signal_hash": rec["hash"]})
